@@ -1,0 +1,36 @@
+# Makefile.solaris — build playmidi for Solaris 7 / bppmidi
+#
+# Usage (native on Solaris):
+#   make -f Makefile.solaris
+#
+# Usage (cross-compile):
+#   make -f Makefile.solaris CC=sparc-sun-solaris2.7-gcc \
+#       CFLAGS="--sysroot=/opt/sysroot-build -mcpu=v7" \
+#       LDFLAGS="--sysroot=/opt/sysroot-build"
+
+PREFIX  = /opt/sst
+CC      = gcc
+CFLAGS  = -O2
+LDFLAGS =
+LIBS    = -lncurses -lsocket -lnsl
+
+OBJS = readmidi.o playmidi.o playevents.o emumidi.o patchload.o \
+       io_ncurses.o playmidi_solaris.o
+
+all: playmidi
+
+playmidi: $(OBJS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+
+.c.o:
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+install: playmidi
+	mkdir -p $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/man/man1
+	cp playmidi $(DESTDIR)$(PREFIX)/bin/
+	[ -f playmidi.1 ] && cp playmidi.1 $(DESTDIR)$(PREFIX)/share/man/man1/ || true
+
+clean:
+	rm -f $(OBJS) playmidi
+
+.PHONY: all install clean

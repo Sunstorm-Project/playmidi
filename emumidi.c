@@ -340,7 +340,7 @@ void seq_reset()
     int i, j;
 
     _seqbufptr = ticks = 0;
-    ioctl(seqfd, SNDCTL_SEQ_RESET);
+    /* Solaris: no kernel sequencer reset */
     for (i = 0; i < 16; i++) {
 	if (ISMIDI(i)) {
 	    seq_control(ext_dev,i,0,0);
@@ -363,7 +363,7 @@ void seq_reset()
 	}
     if (play_fm) {
 	if (wantopl3)
-	    ioctl(seqfd, SNDCTL_FM_4OP_ENABLE, &sb_dev);
+	    /* Solaris: no FM synth */
 	for (i = 0; i < card_info[sb_dev].nr_voices; i++) {
 	    SEQ_CONTROL(sb_dev, i, SEQ_VOLMODE, VOL_METHOD_LINEAR);
 	    if (voice[1][i].note)

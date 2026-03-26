@@ -14,8 +14,8 @@
    Kelly Drive, Lackland AFB, TX 78236-5128, USA.
  *************************************************************************/
 #include "playmidi.h"
-#ifdef linux
-#include <ncurses/curses.h>
+#if defined(linux) && !defined(__sun)
+#include <curses.h>
 #else
 #include <ncurses.h>
 #endif

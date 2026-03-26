@@ -16,7 +16,7 @@
    Kelly Drive, Lackland AFB, TX 78236-5128, USA.
  *************************************************************************/
 #ifndef __FreeBSD__
-#include <getopt.h>
+/* getopt.h included via stdlib on Solaris */
 #endif
 #include <fcntl.h>
 #include <ctype.h>
@@ -63,88 +63,29 @@ extern void setup_show(int, char **);
 extern void close_show(int);
 
 struct synth_info card_info[MAX_CARDS];
+extern int solaris_open_midi(const char *);
 void synth_setup()
 {
-#ifdef ULTRA_DRIVER
-    gus_dev = 0;
-    sb_dev = -1;
-    ext_dev = -1;
-    awe_dev = -1;
-    play_ext = 0;
+    /* Solaris: force all channels to external MIDI */
+    ext_dev = 0;
+    play_ext = 0xffff;
     play_fm = 0;
-    play_gus = 0xffff;
+    play_gus = 0;
     play_awe = 0;
-#else
-    int i;
-
-    if (ioctl(seqfd, SNDCTL_SEQ_NRSYNTHS, &nrsynths) == -1) {
-	fprintf(stderr, "there is no soundcard\n");
-	exit(-1);
-    }
-    for (i = 0; i < nrsynths; i++) {
-	card_info[i].device = i;
-	if (ioctl(seqfd, SNDCTL_SYNTH_INFO, &card_info[i]) == -1) {
-	    fprintf(stderr, "cannot get info on soundcard\n");
-	    perror(SEQUENCER_DEV);
-	    exit(-1);
-	}
-	if (card_info[i].synth_type == SYNTH_TYPE_SAMPLE
-	    && card_info[i].synth_subtype == SAMPLE_TYPE_GUS)
-	    gus_dev = i;
-	else if (card_info[i].synth_type == SYNTH_TYPE_SAMPLE
-	    && card_info[i].synth_subtype == SAMPLE_TYPE_AWE32)
-	    awe_dev = i;
-	else if (card_info[i].synth_type == SYNTH_TYPE_FM) {
-	    sb_dev = i;
-	    if (play_fm)
-		loadfm();
-	    if (wantopl3)
-		card_info[i].nr_voices = 12;	/* we have 12 with 4-op */
-	}
-    }
-
-    if (gus_dev >= 0) {
-	if (ioctl(seqfd, SNDCTL_SEQ_RESETSAMPLES, &gus_dev) == -1) {
-	    perror("Sample reset");
-	    exit(-1);
-	}
-    }
-    if (ioctl(seqfd, SNDCTL_SEQ_NRMIDIS, &nrmidis) == -1) {
-	fprintf(stderr, "can't get info about midi ports\n");
-	exit(-1);
-    }
-    if (nrmidis > 0) {
-	if (FORCE_EXT_DEV >= 0)
-	    ext_dev = FORCE_EXT_DEV;
-	else
-	    ext_dev = nrmidis - 1;
-    }
-    if (!play_gus)
-	gus_dev = -1;
-    if (!play_fm)
-	sb_dev = -1;
-    if (!play_ext)
-	ext_dev = -1;
-    if (!play_awe)
-	awe_dev = -1;
-    if (ext_dev < 0)
-	play_ext = 0;
-    if (sb_dev < 0)
-	play_fm = 0;
-    if (gus_dev < 0)
-	play_gus = 0;
-    if (awe_dev < 0)
-	play_awe = 0;
-#endif
+    nrsynths = 0;
+    nrmidis = 1;
+    gus_dev = -1;
+    sb_dev = -1;
+    awe_dev = -1;
 }
 
 void seqbuf_dump()
 {
-    if (_seqbufptr)
-	if (write(seqfd, _seqbuf, _seqbufptr) == -1) {
-	    perror("write " SEQUENCER_DEV);
-	    exit(-1);
-	}
+    if (_seqbufptr) {
+        int written = write(seqfd, _seqbuf, _seqbufptr);
+        if (written == -1 && errno != EAGAIN)
+            perror("write midi");
+    }
     _seqbufptr = 0;
 }
 
@@ -425,8 +366,8 @@ char **argv;
 		"  -w       wait for anything using /dev/sequencer\n");
 	exit(1);
     }
-    if ((seqfd = open(SEQUENCER_DEV, O_WRONLY, 0)) < 0) {
-	perror("open " SEQUENCER_DEV);
+    if ((seqfd = solaris_open_midi(SEQUENCER_DEV)) < 0) {
+	fprintf(stderr, "cannot open %s\n", SEQUENCER_DEV);
 	exit(-1);
     }
     synth_setup();

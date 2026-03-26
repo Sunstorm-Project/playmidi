@@ -205,7 +205,7 @@ int playevents()
 		}
 	    if (verbose || graphics) {
 		showevent(CMD, data, length);
-		ioctl(seqfd, SNDCTL_SEQ_SYNC);
+		/* Solaris: sync is implicit */
 	    }
 	}
 	/* this last little part queues up the next event time */

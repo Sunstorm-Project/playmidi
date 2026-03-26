@@ -2,8 +2,8 @@
  * solaris_midi.h — OSS soundcard.h compatibility for Solaris 7
  *
  * Replaces <sys/soundcard.h>, <linux/ultrasound.h>, and <awe_voice.h>
- * with a minimal implementation that sends raw MIDI bytes to a Unix
- * socket (bppmidi daemon) instead of the Linux OSS kernel sequencer.
+ * with a minimal implementation that sends raw MIDI bytes to the
+ * bppmidi character device instead of the Linux OSS kernel sequencer.
  *
  * Only the external MIDI path is functional (-e mode).  All FM, GUS,
  * and AWE32 synth paths compile but are no-ops.
@@ -121,7 +121,7 @@ struct sbi_instrument {
 
 /*
  * Unlike the OSS sequencer which uses 4-byte event packets, our
- * buffer stores raw MIDI bytes that go directly to the daemon socket.
+ * buffer stores raw MIDI bytes that go directly to the bppmidi device.
  */
 
 #define SEQ_DEFINEBUF(size) \
@@ -207,7 +207,7 @@ extern struct timeval _solaris_midi_start;
 #define AWE_CHN_PRESSURE(dev, ch, vel)      do { (void)(dev); (void)(ch); (void)(vel); } while (0)
 
 /* ------------------------------------------------------------------ */
-/*  Default device — points to bppmidi daemon socket                   */
+/*  Default device — points to bppmidi character device                */
 /* ------------------------------------------------------------------ */
 
 #define MIDI_DEFAULT_DEV    0

@@ -9,11 +9,11 @@ Based on playmidi 2.4 by Nathan Laredo (`laredo@gnu.org`).
 ## What changed
 
 The Linux OSS `/dev/sequencer` layer has been replaced with raw MIDI
-byte output to the bppmidi daemon's Unix socket (`/tmp/bppmidi.sock`):
+byte output to the bppmidi character device (`/dev/bppmidi0`):
 
 - `solaris_midi.h` replaces `<sys/soundcard.h>` with raw MIDI byte
   buffering and `gettimeofday`-based timing
-- `playmidi_solaris.c` connects to the bppmidi daemon via Unix socket
+- `playmidi_solaris.c` opens the bppmidi device and writes raw bytes
 - All FM/GUS/AWE32 synth paths are compiled as no-ops
 - X11, GTK, and SVGAlib frontends removed (ncurses TUI only)
 
@@ -41,7 +41,7 @@ spm install playmidi
 
 ## Usage
 
-Start the bppmidi daemon, then:
+With the bppmidi driver loaded (`modload /usr/kernel/drv/bppmidi`):
 
 ```sh
 playmidi song.mid

@@ -2,15 +2,13 @@
  * playmidi_solaris.c — Solaris-specific replacements for playmidi.c
  *
  * Provides:
- *   - Unix socket connection to bppmidi daemon
+ *   - Open bppmidi character device (/dev/bppmidi0)
  *   - synth_setup() that forces external MIDI mode
- *   - seqbuf_dump() that writes raw MIDI bytes to socket
+ *   - seqbuf_dump() that writes raw MIDI bytes to device
  *   - Timing state for SEQ_WAIT_TIME
  */
 
 #include <sys/types.h>
-#include <sys/socket.h>
-#include <sys/un.h>
 #include <sys/time.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -25,34 +23,16 @@ struct timeval _solaris_midi_start;
 SEQ_USE_EXTBUF();
 extern int seqfd;
 
-int solaris_open_midi(const char *socket_path)
+int solaris_open_midi(const char *device_path)
 {
-    struct sockaddr_un server_address;
-    int socket_fd;
+    int device_fd;
 
-    /* Try Unix socket first (bppmidi daemon) */
-    socket_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (socket_fd < 0) {
-        perror("socket");
+    device_fd = open(device_path, O_WRONLY, 0);
+    if (device_fd < 0) {
+        fprintf(stderr, "playmidi: cannot open %s: %s\n",
+            device_path, strerror(errno));
         return -1;
     }
 
-    memset(&server_address, 0, sizeof(server_address));
-    server_address.sun_family = AF_UNIX;
-    strncpy(server_address.sun_path, socket_path,
-        sizeof(server_address.sun_path) - 1);
-
-    if (connect(socket_fd, (struct sockaddr *)&server_address,
-        sizeof(server_address)) < 0) {
-        /* Fall back to opening as a regular device */
-        close(socket_fd);
-        socket_fd = open(socket_path, O_WRONLY, 0);
-        if (socket_fd < 0) {
-            fprintf(stderr, "playmidi: cannot connect to %s: %s\n",
-                socket_path, strerror(errno));
-            return -1;
-        }
-    }
-
-    return socket_fd;
+    return device_fd;
 }

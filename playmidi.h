@@ -4,7 +4,7 @@
    playmidi.h  -- patched for Solaris 7 bppmidi adapter
  *************************************************************************/
 
-/* Default: external MIDI via bppmidi daemon socket */
+/* Default: external MIDI via bppmidi character device */
 #define DEFAULT_MIDI_DEV	0
 #define PERCUSSION	0x0200
 #define DEFAULT_PLAYBACK_MODE	PLAY_MIDI
@@ -15,7 +15,7 @@
 #define PATCH_PATH2	"/dev/null"
 #define SEQUENCERBLOCKSIZE 128
 #define MAXTRKS		128
-#define SEQUENCER_DEV	"/tmp/bppmidi.sock"
+#define SEQUENCER_DEV	"/dev/bppmidi0"
 #define O3MELODIC	"/dev/null"
 #define O3DRUMS		"/dev/null"
 #define SBMELODIC	"/dev/null"

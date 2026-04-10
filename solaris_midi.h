@@ -126,10 +126,12 @@ struct sbi_instrument {
 
 #define SEQ_DEFINEBUF(size) \
     unsigned char _seqbuf[size]; \
+    int _seqbuflen = (size); \
     int _seqbufptr = 0
 
 #define SEQ_USE_EXTBUF() \
     extern unsigned char _seqbuf[]; \
+    extern int _seqbuflen; \
     extern int _seqbufptr
 
 extern void seqbuf_dump(void);
@@ -137,7 +139,7 @@ extern void seqbuf_dump(void);
 #define SEQ_MIDIOUT(dev, byte) \
     do { \
         _seqbuf[_seqbufptr++] = (unsigned char)(byte); \
-        if (_seqbufptr >= sizeof(_seqbuf)) seqbuf_dump(); \
+        if (_seqbufptr >= _seqbuflen) seqbuf_dump(); \
     } while (0)
 
 #define SEQ_DUMPBUF() seqbuf_dump()

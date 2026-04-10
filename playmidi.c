@@ -18,6 +18,7 @@
 #ifndef __FreeBSD__
 /* getopt.h included via stdlib on Solaris */
 #endif
+#include <errno.h>
 #include <fcntl.h>
 #include <ctype.h>
 #include <unistd.h>

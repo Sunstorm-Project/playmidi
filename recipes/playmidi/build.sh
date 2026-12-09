@@ -2,8 +2,9 @@
 PKG_CODE="SSTpmidi"
 VERSION="2.4.0"
 # Source fix: errno.h + sizeof incomplete type (2026-04-09)
-URL="https://github.com/Sunstorm-Project/playmidi/archive/refs/tags/v${VERSION}.tar.gz"
-SHA256=""
+SOURCE_COMMIT="38f3af7bf606a8b792b77727f532a4956395c8d4"
+URL="https://github.com/Sunstorm-Project/playmidi/archive/${SOURCE_COMMIT}.tar.gz"
+SHA256="d8219290ebecab3ceedad72aa9129b025ca4e31d791a477f7ef3023a334fd5ea"
 
 build_playmidi() {
     banner "Building: playmidi ${VERSION}"
@@ -12,9 +13,10 @@ build_playmidi() {
 
     ensure_deps playmidi
 
-    download "${URL}" "${SOURCES}/playmidi-${VERSION}.tar.gz"
-    cd "$WORK" && rm -rf "playmidi-${VERSION}" && tar xf "${SOURCES}/playmidi-${VERSION}.tar.gz"
-    cd "${WORK}/playmidi-${VERSION}"
+    download "${URL}" "${SOURCES}/playmidi-${SOURCE_COMMIT}.tar.gz"
+    verify_sha256 "${SOURCES}/playmidi-${SOURCE_COMMIT}.tar.gz" "${SHA256}"
+    cd "$WORK" && rm -rf "playmidi-${SOURCE_COMMIT}" && tar xf "${SOURCES}/playmidi-${SOURCE_COMMIT}.tar.gz"
+    cd "${WORK}/playmidi-${SOURCE_COMMIT}"
 
     # UPSTREAM BUG (playmidi): playmidi.c uses errno/EAGAIN without
     # including <errno.h>. Remove when upstream adds the include.

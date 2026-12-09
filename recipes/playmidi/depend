@@ -1,2 +1,3 @@
 P SSTlsolc  POSIX compatibility library
 P SSTncurs  Terminal handling library
+P SSTzlib   Zlib compression library

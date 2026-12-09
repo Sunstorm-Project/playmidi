@@ -1,0 +1,145 @@
+--- a/playmidi.c
++++ b/playmidi.c
+@@ -22,7 +22,10 @@
+ #include <fcntl.h>
+ #include <ctype.h>
+ #include <unistd.h>
+-#include <sys/stat.h>
++#include <limits.h>
++#include <stdlib.h>
++#include <string.h>
++#include <zlib.h>
+ #include "playmidi.h"
+ 
+ SEQ_DEFINEBUF(SEQUENCERBLOCKSIZE);
+@@ -48,7 +51,6 @@
+ int graphics = 0, reverb = 0, chorus = 0, nrsynths, nrmidis;
+ int sb_dev = -1, gus_dev = -1, ext_dev = -1, awe_dev = 2, p_remap = 0;
+ int seqfd, find_header = 0, MT32 = 0;
+-FILE *mfd;
+ int FORCE_EXT_DEV = DEFAULT_MIDI_DEV;
+ unsigned long int default_tempo;
+ char *filename;
+@@ -116,6 +118,45 @@
+ 
+ }
+ 
++/* zlib reads both ordinary files and gzip streams without a subprocess. */
++static unsigned char *load_midi_data(gzFile input, off_t *length)
++{
++    unsigned char block[16384];
++    unsigned char *data = NULL;
++    size_t used = 0, capacity = 0;
++    int count;
++
++    while ((count = gzread(input, block, sizeof block)) > 0) {
++        unsigned char *next;
++        size_t required;
++        if ((size_t)count > (size_t)INT_MAX - used)
++            goto failed;
++        required = used + (size_t)count;
++        if (required > capacity) {
++            capacity = capacity <= (size_t)INT_MAX / 2 ? capacity * 2 : INT_MAX;
++            if (capacity < required)
++                capacity = required;
++            next = realloc(data, capacity);
++            if (!next)
++                goto failed;
++            data = next;
++        }
++        memcpy(data + used, block, (size_t)count);
++        used = required;
++    }
++    if (gzclose(input) != Z_OK || count < 0 || used < 14) {
++        free(data);
++        return NULL;
++    }
++    *length = (off_t)used;
++    return data;
++
++failed:
++    gzclose(input);
++    free(data);
++    return NULL;
++}
++
+ int main(argc, argv)
+ int argc;
+ char **argv;
+@@ -124,9 +165,8 @@
+     extern int optind;
+     int i, error = 0, j, newprog;
+     char *extra;
+-    char *filebuf;
+-    struct stat info;
+-    int piped = 0;
++    unsigned char *filebuf;
++    off_t filelength;
+ 
+     printf("%s Copyright (C) 1994-1997 Nathan I. Laredo,"
+ 	   " AWE32 by Takashi Iwai\n"
+@@ -379,48 +419,33 @@
+     setup_show(argc, argv);
+     /* play all filenames listed on command line */
+     for (i = optind; i < argc;) {
++	gzFile input;
++
+ 	filename = argv[i];
+-	if (stat(filename, &info) == -1) {
+-	    if ((extra = malloc(strlen(filename) + 4)) == NULL)
++	input = gzopen(filename, "rb");
++	if (!input) {
++	    size_t filename_size = strlen(filename);
++	    if (filename_size > (size_t)-1 - sizeof ".mid")
+ 		close_show(-1);
+-	    sprintf(extra, "%s.mid", filename);
+-	    if (stat(extra, &info) == -1)
++	    extra = malloc(filename_size + sizeof ".mid");
++	    if (!extra)
+ 		close_show(-1);
+-	    if ((mfd = fopen(extra, "r")) == NULL)
+-		close_show(-1);
++	    memcpy(extra, filename, filename_size);
++	    memcpy(extra + filename_size, ".mid", sizeof ".mid");
++	    input = gzopen(extra, "rb");
+ 	    free(extra);
+-	} else {
+-	    char *ext = strrchr(filename, '.');
+-	    if (ext && strcmp(ext, ".gz") == 0) {
+-		char temp[1024];
+-		piped = 1;
+-		sprintf(temp, "gzip -l %s", filename);
+-		if ((mfd = popen(temp, "r")) == NULL)
+-		    close_show(-1);
+-		fgets(temp, sizeof(temp), mfd); /* skip 1st line */
+-		fgets(temp, sizeof(temp), mfd);
+-		strtok(temp, " "); /* compressed size */
+-		info.st_size = atoi(strtok(NULL, " ")); /* original size */
+-		pclose(mfd);
+-		sprintf(temp, "gzip -d -c %s", filename);
+-		if ((mfd = popen(temp, "r")) == NULL)
+-		    close_show(-1);
+-	    } else if ((mfd = fopen(filename, "r")) == NULL)
+-		close_show(-1);
+ 	}
+-	if ((filebuf = malloc(info.st_size)) == NULL)
++	if (!input || !(filebuf = load_midi_data(input, &filelength))) {
++	    fprintf(stderr, "cannot read MIDI data from %s\n", filename);
+ 	    close_show(-1);
+-	fread(filebuf, 1, info.st_size, mfd);
+-	if (piped)
+-	    pclose(mfd);
+-	else
+-	    fclose(mfd);
++	    return 1;
++	}
+ 	do {
+ 	    if (play_gus)
+ 		gus_load(-1);
+ 	    default_tempo = 500000;
+ 	    /* error holds number of tracks read */
+-	    error = readmidi(filebuf, info.st_size);
++	    error = readmidi(filebuf, filelength);
+ 	    if (play_gus && error > 0) {
+ 		int i;		/* need to keep other i safe */
+ #define CMD (seq[i].data[j] & 0xf0)

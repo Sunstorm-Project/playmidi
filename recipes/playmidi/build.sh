@@ -18,6 +18,8 @@ build_playmidi() {
     cd "$WORK" && rm -rf "playmidi-${SOURCE_COMMIT}" && tar xf "${SOURCES}/playmidi-${SOURCE_COMMIT}.tar.gz"
     cd "${WORK}/playmidi-${SOURCE_COMMIT}"
 
+    patch -p1 < "${PACKAGES_DIR}/playmidi/midi-input.patch" || return 1
+
     # UPSTREAM BUG (playmidi): playmidi.c uses errno/EAGAIN without
     # including <errno.h>. Remove when upstream adds the include.
     if ! grep -q '^#include <errno.h>' playmidi.c; then
@@ -81,7 +83,7 @@ build_playmidi() {
         -o playmidi \
         playmidi.o readmidi.o playevents.o emumidi.o patchload.o \
         io_ncurses.o playmidi_solaris.o mt32_tables.o \
-        ${COMMON_LIBS} -lncurses -lsocket -lnsl
+        ${COMMON_LIBS} -lncurses -lsocket -lnsl -lz
 
     log "  Installing playmidi..."
     mkdir -p "${dest}${PREFIX}/bin" "${dest}${PREFIX}/share/man/man1"

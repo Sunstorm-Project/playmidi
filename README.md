@@ -1,8 +1,8 @@
 # playmidi
 
 MIDI file player, patched for Solaris 7 with
-[bppmidi](https://github.com/Sunstorm-Project/bppmidi) parallel-port
-MIDI output.
+parallel-port MIDI output through the bppmidi driver. The driver package
+is available from the [sparchw MIDI release](https://github.com/Sunstorm-Project/sparchw/releases/tag/sparcmidi-1.1.1).
 
 Based on playmidi 2.4 by Nathan Laredo (`laredo@gnu.org`).
 
@@ -36,7 +36,7 @@ make -f Makefile.solaris CC=sparc-sun-solaris2.7-gcc \
 Or install via [spm](https://github.com/Sunstorm-Project/spm):
 
 ```sh
-spm install playmidi
+spm install SSTpmidi
 ```
 
 ## Usage
